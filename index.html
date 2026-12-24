@@ -112,11 +112,22 @@ function moon(x,y,r,a){
   cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*3.2,0,7);cx.fill();
   g=cx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#fffdf2');g.addColorStop(1,'#f3dfae');
   cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
-  // maria (the "rabbit")
-  cx.fillStyle='rgba(160,140,110,.15)';
-  var m=[[-.25,-.35,.28,.2],[.15,-.4,.2,.14],[-.05,-.05,.25,.2],[.32,-.05,.18,.25],[-.38,.15,.16,.22],[.05,.35,.22,.12],[.38,.32,.12,.1]];
-  for(var i=0;i<m.length;i++){cx.beginPath();cx.ellipse(x+m[i][0]*r,y+m[i][1]*r,m[i][2]*r,m[i][3]*r,0.4,0,7);cx.fill();}
-  cx.restore();
+  // rabbit pounding mochi (Japanese moon pattern), soft shading clipped to the moon
+  cx.save();cx.beginPath();cx.arc(x,y,r*0.97,0,7);cx.clip();
+  cx.fillStyle='rgba(150,125,90,.13)';cx.beginPath();cx.ellipse(x-r*.15,y+r*.05,r*.7,r*.62,0,0,7);cx.fill();
+  cx.fillStyle='rgba(138,112,78,.5)';cx.strokeStyle='rgba(138,112,78,.5)';cx.lineCap='round';
+  function E(ex,ey,rx,ry,ro){cx.beginPath();cx.ellipse(x+ex*r,y+ey*r,rx*r,ry*r,ro,0,7);cx.fill();}
+  E(-.3,.18,.26,.3,-.25);           // body
+  E(-.16,-.2,.17,.14,-.2);          // head
+  E(-.27,-.52,.055,.22,-.35);       // ear
+  E(-.13,-.55,.05,.2,.05);          // ear
+  E(-.55,.3,.08,.07,0);             // tail
+  E(-.2,.47,.22,.07,0);             // foot
+  cx.lineWidth=r*.07;cx.beginPath();cx.moveTo(x-r*.12,y+r*.02);cx.lineTo(x+r*.2,y-r*.3);cx.stroke(); // arm + handle
+  cx.save();cx.translate(x+r*.24,y-r*.36);cx.rotate(.75);cx.fillRect(-r*.17,-r*.07,r*.34,r*.14);cx.restore(); // mallet head
+  cx.beginPath();cx.moveTo(x+r*.18,y+r*.2);cx.lineTo(x+r*.62,y+r*.2);cx.lineTo(x+r*.55,y+r*.55);cx.lineTo(x+r*.25,y+r*.55);cx.closePath();cx.fill(); // mortar
+  E(.4,.18,.17,.06,0);              // mochi
+  cx.restore();  cx.restore();
 }
 function ball(x,y,r){
   var g=cx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,'#f6ff8a');g.addColorStop(1,'#b8cc1c');
@@ -131,28 +142,46 @@ function starShape(x,y,R,rot){
 var T0=performance.now(),last=T0,card=document.getElementById('card'),cardShown=false;
 var M=[document.getElementById('m1'),document.getElementById('m2'),document.getElementById('m3'),document.getElementById('m4')];
 var AC=null,master=null,muted=false,musicOn=false,loopTimer=null;
-// Deck the Halls (Welsh traditional, public domain). [midi, eighths]
+// Deck the Halls (Welsh traditional, public domain). [midi, eighths]; melody one octave up (B4-C6), music-box range
 var A1=[[67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[62,1],[64,1],[65,1],[62,1],[64,3],[62,1],[60,2],[59,2],[60,4]];
 var mel=A1.concat(A1,[[62,3],[64,1],[65,2],[62,2],[64,3],[65,1],[67,2],[62,2],[64,1],[65,1],[67,2],[69,1],[71,1],[72,2],[71,2],[69,2],[67,4],
- [67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[69,1],[69,1],[69,1],[69,1],[67,3],[65,1],[64,2],[62,2],[60,4]]);
-var bass=[48,48,43,48,48,48,43,48,43,48,43,43,48,48,41,48];var EI=0.25;
+ [67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[69,1],[69,1],[69,1],[69,1],[67,3],[65,1],[64,2],[62,2],[60,4]]).map(function(n){return [n[0]+12,n[1]]});
+// left hand: one chord per half bar (4 eighths), broken-chord pattern + root octave on the beat
+var CH={C:[48,55,64,55,60],G7:[43,50,59,53,55],G:[43,50,59,55,55],Am:[45,52,60,52,57],D7:[50,57,66,60,62],F:[41,48,57,48,53]};
+var A1H=['C','C','C','C','G7','C','G7','C'];
+var prog=A1H.concat(A1H,['G7','G7','C','G','C','Am','D7','G','C','C','C','C','F','C','G7','C']);
+var EI=0.25;
 function hz(m){return 440*Math.pow(2,(m-69)/12)}
-function note(m,at,len,vol){
-  var o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();
+var lhWave=null;
+function note(ctx,dest,m,at,len,vol){
+  var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain();
   o.type='sine';o2.type='sine';o.frequency.value=hz(m);o2.frequency.value=hz(m)*4.01;
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+0.008);g.gain.exponentialRampToValueAtTime(0.0008,at+Math.max(1.4,len));
   g2.gain.setValueAtTime(0,at);g2.gain.linearRampToValueAtTime(vol*0.18,at+0.005);g2.gain.exponentialRampToValueAtTime(0.0005,at+0.35);
-  o.connect(g);o2.connect(g2);g.connect(master);g2.connect(master);
+  o.connect(g);o2.connect(g2);g.connect(dest);g2.connect(dest);
   o.start(at);o2.start(at);o.stop(at+Math.max(1.5,len)+0.1);o2.stop(at+0.4);
 }
+// warmer left-hand voice: harmonics 1-4 so it is audible on small phone speakers
+function lnote(ctx,dest,m,at,len,vol){
+  if(!lhWave||lhWave.ctx!==ctx){lhWave={ctx:ctx,w:ctx.createPeriodicWave(new Float32Array([0,0,0,0,0]),new Float32Array([0,1,.55,.28,.12]))};}
+  var o=ctx.createOscillator(),g=ctx.createGain();o.setPeriodicWave(lhWave.w);o.frequency.value=hz(m);
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+0.012);g.gain.exponentialRampToValueAtTime(0.0008,at+Math.max(1.1,len));
+  o.connect(g);g.connect(dest);o.start(at);o.stop(at+Math.max(1.2,len)+0.1);
+}
+function schedule(ctx,dest,t,parts){
+  var e=0,n={mel:0,lh:0};
+  for(var i=0;i<mel.length;i++){if(parts.mel){note(ctx,dest,mel[i][0],t+e*EI,mel[i][1]*EI,0.2);n.mel++;}e+=mel[i][1];}
+  if(parts.lh)for(var h=0;h<prog.length;h++){var c=CH[prog[h]],b=t+h*4*EI;
+    lnote(ctx,dest,c[0],b,4*EI,0.11);lnote(ctx,dest,c[4],b,4*EI,0.05);
+    lnote(ctx,dest,c[1],b+EI,EI*1.5,0.055);lnote(ctx,dest,c[2],b+2*EI,EI*1.5,0.05);lnote(ctx,dest,c[3],b+3*EI,EI*1.5,0.045);n.lh+=5;}
+  return {len:e*EI,count:n};
+}
+window.__xmasMusic={schedule:schedule,mel:mel,prog:prog,CH:CH,EI:EI};
 function playSong(){
   if(!AC||!musicOn)return;
-  var t=AC.currentTime+0.15,e=0;
-  for(var i=0;i<mel.length;i++){note(mel[i][0],t+e*EI,mel[i][1]*EI,0.22);e+=mel[i][1];}
-  for(var b=0;b<bass.length;b++){note(bass[b],t+b*8*EI,4*EI,0.10);note(bass[b]+7,t+(b*8+4)*EI,4*EI,0.06);}
-  loopTimer=setTimeout(playSong,(e*EI+2.5)*1000);
-}
-function startMusic(){
+  var r=schedule(AC,master,AC.currentTime+0.15,{mel:1,lh:1});
+  loopTimer=setTimeout(playSong,(r.len+2.5)*1000);
+}function startMusic(){
   try{
     if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();
       var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;master.connect(lp);lp.connect(AC.destination);}
