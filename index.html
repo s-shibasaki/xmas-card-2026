@@ -131,12 +131,11 @@ function starShape(x,y,R,rot){
 var T0=performance.now(),last=T0,card=document.getElementById('card'),cardShown=false;
 var M=[document.getElementById('m1'),document.getElementById('m2'),document.getElementById('m3'),document.getElementById('m4')];
 var AC=null,master=null,muted=false,musicOn=false,loopTimer=null;
-// Silent Night (F. Gruber, 1818, public domain). [midi, eighths]
-var mel=[[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],
- [69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],
- [74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]];
-var bass=[48,48,43,48,41,48,41,48,43,48,48,48];
-var EI=0.29;
+// Deck the Halls (Welsh traditional, public domain). [midi, eighths]
+var A1=[[67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[62,1],[64,1],[65,1],[62,1],[64,3],[62,1],[60,2],[59,2],[60,4]];
+var mel=A1.concat(A1,[[62,3],[64,1],[65,2],[62,2],[64,3],[65,1],[67,2],[62,2],[64,1],[65,1],[67,2],[69,1],[71,1],[72,2],[71,2],[69,2],[67,4],
+ [67,3],[65,1],[64,2],[62,2],[60,2],[62,2],[64,2],[60,2],[69,1],[69,1],[69,1],[69,1],[67,3],[65,1],[64,2],[62,2],[60,4]]);
+var bass=[48,48,43,48,48,48,43,48,43,48,43,43,48,48,41,48];var EI=0.25;
 function hz(m){return 440*Math.pow(2,(m-69)/12)}
 function note(m,at,len,vol){
   var o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();
@@ -150,7 +149,7 @@ function playSong(){
   if(!AC||!musicOn)return;
   var t=AC.currentTime+0.15,e=0;
   for(var i=0;i<mel.length;i++){note(mel[i][0],t+e*EI,mel[i][1]*EI,0.22);e+=mel[i][1];}
-  for(var b=0;b<12;b++){note(bass[b],t+b*12*EI,6*EI,0.10);note(bass[b]+7,t+(b*12+6)*EI,6*EI,0.06);}
+  for(var b=0;b<bass.length;b++){note(bass[b],t+b*8*EI,4*EI,0.10);note(bass[b]+7,t+(b*8+4)*EI,4*EI,0.06);}
   loopTimer=setTimeout(playSong,(e*EI+2.5)*1000);
 }
 function startMusic(){
