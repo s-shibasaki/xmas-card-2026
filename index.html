@@ -23,7 +23,7 @@
     color:#ffe9a8;text-shadow:0 0 18px rgba(255,200,90,.8),0 0 4px rgba(0,0,30,.9);letter-spacing:.02em}
   #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(88vw,460px);
     box-sizing:border-box;padding:26px 22px 22px;border-radius:18px;text-align:center;
-    background:rgba(10,20,48,.72);border:1px solid rgba(255,230,170,.45);
+    background:rgba(10,20,48,.6);max-height:92vh;overflow-y:auto;border:1px solid rgba(255,230,170,.45);
     box-shadow:0 0 30px rgba(255,210,120,.25);opacity:0;pointer-events:none;transition:opacity 1.6s ease,transform 1.6s ease}
   #card.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
   #card .to{font-size:clamp(18px,5vw,24px);color:#ffe2a0;margin-bottom:.6em}
@@ -45,6 +45,7 @@
   #quiet{margin-top:18px;font:inherit;font-size:clamp(16px,4.4vw,19px);color:#fff8e8;background:none;border:0;text-decoration:underline;opacity:.8;cursor:pointer}
   #snd{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:6;font:inherit;font-size:16px;
     color:#fff8e8;background:rgba(10,20,48,.6);border:1px solid rgba(255,230,170,.5);border-radius:999px;padding:8px 14px;display:none;cursor:pointer}
+  @media (max-height:700px){#card{padding:16px 16px 14px}#card p{font-size:18px;line-height:1.6}#card .mc{font-size:32px}#again{margin-top:10px;padding:9px 22px}.msg .sub{font-size:19px}}
 </style>
 </head>
 <body>
@@ -112,7 +113,7 @@ function moon(x,y,r,a){
   g=cx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#fffdf2');g.addColorStop(1,'#f3dfae');
   cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
   // maria (the "rabbit")
-  cx.fillStyle='rgba(150,135,110,.28)';
+  cx.fillStyle='rgba(160,140,110,.15)';
   var m=[[-.25,-.35,.28,.2],[.15,-.4,.2,.14],[-.05,-.05,.25,.2],[.32,-.05,.18,.25],[-.38,.15,.16,.22],[.05,.35,.22,.12],[.38,.32,.12,.1]];
   for(var i=0;i<m.length;i++){cx.beginPath();cx.ellipse(x+m[i][0]*r,y+m[i][1]*r,m[i][2]*r,m[i][3]*r,0.4,0,7);cx.fill();}
   cx.restore();
@@ -171,15 +172,15 @@ sndBtn.addEventListener('click',function(){
 function begin(withSound){
   if(started)return;started=true;startEl.classList.add('hide');
   if(withSound)startMusic();else{sndBtn.textContent='♪ 音を出す';sndBtn.style.display='block';}
-  T0=performance.now();
+  T0=performance.now()-(location.hash==='#end'?26000:0);
 }
 document.getElementById('open').addEventListener('click',function(){begin(true)});
 document.getElementById('gift').addEventListener('click',function(){begin(true)});
 document.getElementById('quiet').addEventListener('click',function(){begin(false)});var balls;
 function setBalls(){
   // ornaments: pick light positions on tree
-  var pick=[.42,.62,.8,.55,.92];balls=[];
-  for(var i=0;i<pick.length;i++){var u=pick[i],side=(i%2?1:-1)*(0.35+0.25*(i%3)/2);
+  var pick=[[.4,-.45],[.56,.5],[.72,-.55],[.86,.35],[.95,-.15]];balls=[];
+  for(var i=0;i<pick.length;i++){var u=pick[i][0],side=pick[i][1];
     balls.push({t0:13+i*0.9,ex:tree.cx+side*u*tree.hw,ey:tree.top+u*(tree.bot-tree.top),from:i%2?1:-1});}
 }
 function frame(now){
@@ -209,7 +210,7 @@ function frame(now){
   // tree
   if(t>12){
     var grow=ease((t-12.3)/6);
-    cx.save();cx.globalAlpha=.55*grow;cx.fillStyle='#163b2c';
+    cx.save();cx.globalAlpha=Math.min(1,grow*1.6);var tg=cx.createLinearGradient(tree.cx-tree.hw,0,tree.cx+tree.hw,0);tg.addColorStop(0,'#0f2a20');tg.addColorStop(.5,'#1e4a36');tg.addColorStop(1,'#0c231a');cx.fillStyle=tg;
     for(var k=0;k<4;k++){var y0=tree.top+(tree.bot-tree.top)*k*0.22-10,y1=tree.top+(tree.bot-tree.top)*(0.34+k*0.22);
       var w1=tree.hw*(0.42+k*0.2);cx.beginPath();cx.moveTo(tree.cx,y0);cx.lineTo(tree.cx+w1,y1);cx.lineTo(tree.cx-w1,y1);cx.closePath();cx.fill();}
     cx.fillStyle='#3a2a1c';cx.fillRect(tree.cx-tree.hw*.08,tree.bot,tree.hw*.16,H*.03);
